@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel - Febri Slot VIP (Tanpa Jackpot)</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f4f4f9;text-align:center}
+header{background:#ff6f00;color:white;padding:20px}
+.container{max-width:700px;margin:20px auto;padding:20px;background:white;border-radius:10px;box-shadow:0 0 15px rgba(0,0,0,0.2)}
+input, select{padding:5px;margin:5px;width:200px}
+button{padding:10px 20px;background:#ff6f00;color:white;border:none;border-radius:5px;cursor:pointer;font-size:16px;margin:10px}
+button:hover{background:#e65c00}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #ccc;padding:5px;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Admin Panel - Febri Slot VIP (Tanpa Jackpot)</h1>
+<p>Atur Win Chance Global & VIP, Refill Saldo, Histori Spin/Deposit/Withdraw</p>
+</header>
+
+<div class="container">
+
+<h2>Konfigurasi Global</h2>
+<label>Win Chance Global (%): <input type="number" id="globalWin" step="0.01" min="0" max="1"></label><br>
+<button onclick="saveConfig()">Simpan Konfigurasi Global</button>
+
+<h2>VIP Player</h2>
+<label>Nama Player VIP: <input type="text" id="vipName" placeholder="Nama Player VIP"></label><br>
+<label>Win Chance VIP (%): <input type="number" id="vipWin" step="0.01" min="0" max="1"></label><br>
+<button onclick="saveVIP()">Simpan VIP</button>
+
+<h2>Refill Saldo Player</h2>
+<label>Nama Player: <input type="text" id="refillName"></label>
+<label>Jumlah Koin: <input type="number" id="refillAmount"></label>
+<button onclick="refillSaldo()">Refill Saldo</button>
+
+<h2>Histori Spin</h2>
+<table id="spinHistoryTable">
+<tr><th>Player</th><th>Result</th><th>Outcome</th><th>Koin</th><th>Waktu</th></tr>
+</table>
+<button onclick="clearSpinHistory()">Reset Histori Spin</button>
+
+<h2>Histori Deposit</h2>
+<table id="depositHistoryTable">
+<tr><th>Player</th><th>Nomor</th><th>Waktu</th></tr>
+</table>
+<button onclick="clearDepositHistory()">Reset Histori Deposit</button>
+
+<h2>Histori Withdraw</h2>
+<table id="withdrawHistoryTable">
+<tr><th>Player</th><th>Koin</th><th>Waktu</th></tr>
+</table>
+<button onclick="clearWithdrawHistory()">Reset Histori Withdraw</button>
+
+</div>
+
+<script>
+// ---------- Load & Save Config ----------
+function loadConfig(){
+    let cfg=JSON.parse(localStorage.getItem("slotConfig")||'{"winChance":0.3,"vipPlayers":{}}');
+    document.getElementById("globalWin").value=cfg.winChance;
+}
+function saveConfig(){
+    let winChance=parseFloat(document.getElementById("globalWin").value);
+    let cfg=JSON.parse(localStorage.getItem("slotConfig")||'{"winChance":0.3,"vipPlayers":{}}');
+    cfg.winChance=winChance;
+    localStorage.setItem("slotConfig",JSON.stringify(cfg));
+    alert("Konfigurasi global disimpan!");
+}
+
+// ---------- VIP ----------
+function saveVIP(){
+    let name=document.getElementById("vipName").value.trim();
+    let win=parseFloat(document.getElementById("vipWin").value);
+    if(!name){ alert("Masukkan nama player VIP!"); return; }
+    let cfg=JSON.parse(localStorage.getItem("slotConfig")||'{"winChance":0.3,"vipPlayers":{}}');
+    cfg.vipPlayers[name]={winChance:win};
+    localStorage.setItem("slotConfig",JSON.stringify(cfg));
+    alert("VIP Player disimpan!");
+}
+
+// ---------- Refill Saldo ----------
+function refillSaldo(){
+    let name=document.getElementById("refillName").value.trim();
+    let amt=parseInt(document.getElementById("refillAmount").value);
+    if(!name||isNaN(amt)||amt<=0){ alert("Nama & jumlah invalid!"); return; }
+    let players=JSON.parse(localStorage.getItem("players")||"{}");
+    if(!players[name]){ alert("Player tidak ditemukan!"); return; }
+    players[name].saldo=(players[name].saldo||0)+amt;
+    localStorage.setItem("players",JSON.stringify(players));
+    alert("Saldo berhasil diisi ulang!");
+}
+
+// ---------- Histori ----------
+function loadHistories(){
+    let spinHist=JSON.parse(localStorage.getItem("spinHistory")||"[]");
+    let spinTable=document.getElementById("spinHistoryTable");
+    spinTable.innerHTML="<tr><th>Player</th><th>Result</th><th>Outcome</th><th>Koin</th><th>Waktu</th></tr>";
+    spinHist.forEach(h=>{
+        spinTable.innerHTML+="<tr><td>"+h.player+"</td><td>"+h.result+"</td><td>"+h.outcome+"</td><td>"+h.coins+"</td><td>"+h.time+"</td></tr>";
+    });
+
+    let depHist=JSON.parse(localStorage.getItem("depositHistory")||"[]");
+    let depTable=document.getElementById("depositHistoryTable");
+    depTable.innerHTML="<tr><th>Player</th><th>Nomor</th><th>Waktu</th></tr>";
+    depHist.forEach(h=>{
+        depTable.innerHTML+="<tr><td>"+h.player+"</td><td>"+h.nomor+"</td><td>"+h.time+"</td></tr>";
+    });
+
+    let withHist=JSON.parse(localStorage.getItem("withdrawHistory")||"[]");
+    let withTable=document.getElementById("withdrawHistoryTable");
+    withTable.innerHTML="<tr><th>Player</th><th>Koin</th><th>Waktu</th></tr>";
+    withHist.forEach(h=>{
+        withTable.innerHTML+="<tr><td>"+h.player+"</td><td>"+h.coins+"</td><td>"+h.time+"</td></tr>";
+    });
+}
+
+function clearSpinHistory(){ localStorage.removeItem("spinHistory"); loadHistories(); alert("Histori spin direset!"); }
+function clearDepositHistory(){ localStorage.removeItem("depositHistory"); loadHistories(); alert("Histori deposit direset!"); }
+function clearWithdrawHistory(){ localStorage.removeItem("withdrawHistory"); loadHistories(); alert("Histori withdraw direset!"); }
+
+loadConfig();
+loadHistories();
+</script>
+
+</body>
+</html>
